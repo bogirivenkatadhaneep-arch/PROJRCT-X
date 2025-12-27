@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>KL STUDENTS OUTCOMES TRACKER</title>
+  <link rel="stylesheet" href="2style.css">
+</head>
+<body>
+  <!-- Login Page -->
+  <div id="login-page">
+    <div class="login-box">
+      <h2>Login to KL Student Tracker</h2>
+      <form onsubmit="return checkLogin(event)">
+        <label>kl Username:</label>
+        <input type="text" id="username" required>
+        <label>kl Password:</label>
+        <input type="password" id="password" required>
+        <button type="submit">Login
+          <hr style="margin:2px 0; border:1px solid rgba(255,255,255,0.3);">
+
+<button id="studentPortalBtn" class="student-portal-btn">
+  Enter Student Portal
+</button>
+
+        </button>
+      </form>
+      <p id="error-msg" style="color:red; display:none;">Invalid username or password!</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <header class="site-header">
+    <div class="container">
+      <h1>KL STUDENTS OUTCOMES TRACKER</h1>
+      <p class="lead">TRACKER KL STUDENTS LEARNING OUTCOMES AND PROGRESS.</p>
+      <button id="themeToggle" class="theme-btn">🌙 Dark Mode</button>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Add Student Form -->
+    <section class="glass-card">
+      <h2>Add New kl Student</h2>
+      <form id="addStudentForm">
+        <input type="text" id="name" placeholder="kl Student Name" required>
+        <input type="text" id="id" placeholder="Student kl ID" required>
+        <input type="text" id="course" placeholder="kl Courses" required>
+        <input type="number" id="pf" placeholder="CORE JAVA %" required>
+        <input type="number" id="ds" placeholder="WEB DEVELOPMENT %" required>
+        <input type="number" id="se" placeholder="DISCRETE MATHS %" required>
+        <button type="submit">Add KL Student</button>
+      </form>
+    </section>
+
+    <!-- Student Cards -->
+    <section class="cards" id="studentCards"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <small>©️ <span id="year"></span> KL Student Outcomes Tracker</small>
+    </div>
+  </footer>
+  <!-- ================= STUDENT PORTAL PAGE ================= -->
+<div id="student-portal" style="display:none;">
+
+  <header class="site-header">
+    <div class="container">
+      <h1>Student Learning Outcomes</h1>
+      <p class="lead">View your learning progress and outcomes</p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="glass-card">
+      <h2>Student Profile</h2>
+      <p><strong>Name:</strong> Student Name</p>
+      <p><strong>Program:</strong> B.Tech CSE (AI)</p>
+      <p><strong>Semester:</strong> 2</p>
+    </div>
+
+    <br>
+
+    <div class="glass-card">
+      <h2>Overall Progress</h2>
+      <h1 id="overallPercentStudent">0%</h1>
+      <div class="progress">
+        <div class="fill" id="overallBarStudent"></div>
+      </div>
+    </div>
+
+    <br>
+
+    <div class="glass-card">
+      <h2>Learning Outcomes</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Outcome</th>
+            <th>Score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="studentOutcomeTable"></tbody>
+      </table>
+    </div>
+
+  </main>
+
+</div>
+<!-- ====================================================== -->
+
+
+  <!-- JS -->
+  <script>
+    // Dark/Light Theme Toggle
+    const toggle = document.getElementById('themeToggle');
+    toggle.addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      toggle.textContent = document.body.classList.contains('light')
+        ? '☀️ Light Mode'
+        : '🌙 Dark Mode';
+    });
+
+    // Current Year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Sample student data
+    let students = JSON.parse(localStorage.getItem('students')) || [
+      { name: "Arjun B.", id: "S101", course: "Computer Science", pf: 86, ds: 72, se: 94 },
+      { name: "Kavya M.", id: "S102", course: "Computer Science", pf: 60, ds: 78, se: 81 }
+    ];
+
+    const cardsContainer = document.getElementById('studentCards');
+    const form = document.getElementById('addStudentForm');
+
+    function saveStudents() {
+      localStorage.setItem('students', JSON.stringify(students));
+    }
+
+    function createOutcome(label, progress) {
+      return `
+        <div class="outcome">
+          <div class="outcome-label">${label}</div>
+          <div class="progress" style="--p:${progress}%;">
+            <div class="fill"></div>
+            <div class="progress-text">${progress}%</div>
+          </div>
+        </div>`;
+    }
+
+    function renderStudents() {
+      cardsContainer.innerHTML = '';
+      students.forEach((s, index) => {
+        const initials = s.name.split(' ').map(n => n[0]).join('');
+        const card = document.createElement('article');
+        card.className = 'student-card';
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="avatar">${initials}</div>
+            <div>
+              <h3>${s.name}</h3>
+              <div class="meta">ID: ${s.id} • ${s.course}</div>
+            </div>
+          </div>
+          <div class="outcomes">
+            ${createOutcome('Programming Fundamentals', s.pf)}
+            ${createOutcome('Data Structures', s.ds)}
+            ${createOutcome('Software Engineering', s.se)}
+          </div>
+          <button class="delete-btn" onclick="deleteStudent(${index})">Delete</button>
+        `;
+        cardsContainer.appendChild(card);
+      });
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const student = {
+        name: form.name.value,
+        id: form.id.value,
+        course: form.course.value,
+        pf: parseInt(form.pf.value),
+        ds: parseInt(form.ds.value),
+        se: parseInt(form.se.value)
+      };
+      students.push(student);
+      saveStudents();
+      renderStudents();
+      form.reset();
+    });
+
+    window.deleteStudent = function(index) {
+      if (confirm("Delete this student?")) {
+        students.splice(index, 1);
+        saveStudents();
+        renderStudents();
+      }
+    };
+
+    renderStudents();
+
+    // LOGIN FUNCTION
+    function checkLogin(event) {
+      event.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (username === "KL TEACHERS" && password === "TEACH123") {
+        document.getElementById("login-page").style.display = "none";
+        document.querySelector("header").style.display = "block";
+        document.querySelector("main").style.display = "block";
+        document.querySelector("footer").style.display = "block";
+
+        // Enable scrolling
+        document.body.style.overflow = "auto";
+      } else {
+        document.getElementById("error-msg").style.display = "block";
+      }
+    }
+
+    // Hide main content until login
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelector("header").style.display = "none";
+      document.querySelector("main").style.display = "none";
+      document.querySelector("footer").style.display = "none";
+      document.body.style.overflow = "hidden"; // only hide scroll before login
+    });
+   
+  document.getElementById("studentPortalBtn").addEventListener("click", () => {
+    // Hide login page
+    document.getElementById("login-page").style.display = "none";
+
+    // Show main content
+    document.querySelector("header").style.display = "block";
+    document.querySelector("main").style.display = "block";
+    document.querySelector("footer").style.display = "block";
+
+    // Enable scrolling
+    document.body.style.overflow = "auto";
+  });
+
+
+  </script>
+  <script>
+/* ================= STUDENT PORTAL LOGIC ================= */
+
+const studentOutcomes = [
+  { name: "Programming Fundamentals", score: 82 },
+  { name: "Web Development", score: 74 },
+  { name: "Discrete Mathematics", score: 61 },
+  { name: "AI Basics", score: 55 }
+];
+
+function loadStudentPortal() {
+  const table = document.getElementById("studentOutcomeTable");
+  table.innerHTML = "";
+
+  let total = 0;
+
+  studentOutcomes.forEach(o => {
+    total += o.score;
+
+    let status = "Needs Improvement";
+    let color = "red";
+
+    if (o.score >= 75) {
+      status = "Achieved";
+      color = "lime";
+    } else if (o.score >= 60) {
+      status = "Moderate";
+      color = "orange";
+    }
+
+    table.innerHTML += `
+      <tr>
+        <td>${o.name}</td>
+        <td>${o.score}%</td>
+        <td style="color:${color}; font-weight:bold">${status}</td>
+      </tr>
+    `;
+  });
+
+  const overall = Math.round(total / studentOutcomes.length);
+  document.getElementById("overallPercentStudent").innerText = overall + "%";
+  document.getElementById("overallBarStudent").style.width = overall + "%";
+}
+
+/* Student Portal Button */
+document.getElementById("studentPortalBtn").addEventListener("click", () => {
+  document.getElementById("login-page").style.display = "none";
+
+  // Hide teacher dashboard
+  document.querySelector("header").style.display = "none";
+  document.querySelector("main").style.display = "none";
+  document.querySelector("footer").style.display = "none";
+
+  // Show student portal
+  document.getElementById("student-portal").style.display = "block";
+
+  document.body.style.overflow = "auto";
+  loadStudentPortal();
+});
+
+</script>
+
+</body>
+</html>
